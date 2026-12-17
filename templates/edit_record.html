@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование — Ticklytics{% endblock %}
+
+{% block content %}
+<div class="auth-card edit-card">
+
+    <p class="eyebrow">ИЗМЕНЕНИЕ ЗАПИСИ</p>
+
+    {% if record_type == "task" %}
+    <h1>Редактировать задачу</h1>
+    {% elif record_type == "event" %}
+    <h1>Редактировать мероприятие</h1>
+    {% else %}
+    <h1>Редактировать отдых</h1>
+    {% endif %}
+
+    <form method="POST">
+
+        <label>Название</label>
+        <input
+                type="text"
+                name="title"
+                value="{{ record.title }}"
+                required
+        >
+
+        <label>Дата</label>
+        <input
+                type="date"
+                name="date"
+                value="{{ (record.due_date if record_type == 'task' else record.date).isoformat() }}"
+                required
+        >
+
+        <div class="form-row">
+            <div>
+                <label>Начало</label>
+                <input
+                        type="time"
+                        name="start_time"
+                        value="{{ record.start_time.strftime('%H:%M') if record.start_time else '' }}"
+                        {% if record_type !="task" %}required{% endif %}
+                >
+            </div>
+
+            <div>
+                <label>Окончание</label>
+                <input
+                        type="time"
+                        name="end_time"
+                        value="{{ record.end_time.strftime('%H:%M') if record.end_time else '' }}"
+                        {% if record_type !="task" %}required{% endif %}
+                >
+            </div>
+        </div>
+
+        {% if record_type == "task" %}
+
+        <label>Продолжительность (минуты)</label>
+        <input
+                type="number"
+                name="duration"
+                min="1"
+                value="{{ record.duration if record.duration else '' }}"
+        >
+
+        <label>Приоритет</label>
+        <select name="priority">
+            <option value="" {% if not record.priority %}selected{% endif %}>Не указан</option>
+            <option value="Низкий" {% if record.priority==
+            "Низкий" %}selected{% endif %}>Низкий</option>
+            <option value="Средний" {% if record.priority==
+            "Средний" %}selected{% endif %}>Средний</option>
+            <option value="Высокий" {% if record.priority==
+            "Высокий" %}selected{% endif %}>Высокий</option>
+        </select>
+
+        <label>Статус</label>
+        <select name="status">
+            <option value="Не выполнена" {% if record.status==
+            "Не выполнена" %}selected{% endif %}>Не выполнена</option>
+            <option value="Выполнена" {% if record.status==
+            "Выполнена" %}selected{% endif %}>Выполнена</option>
+        </select>
+
+        {% elif record_type == "event" %}
+
+        <label>Место проведения</label>
+        <input
+                type="text"
+                name="location"
+                value="{{ record.location or '' }}"
+        >
+
+        <label>Цвет мероприятия</label>
+        <input
+                type="color"
+                name="color"
+                value="{{ record.color or '#E2E0E9' }}"
+        >
+
+        {% endif %}
+
+        <label>Заметка</label>
+        <textarea name="notes">{{ record.notes or '' }}</textarea>
+
+        <button class="button full-width" type="submit">
+            Сохранить изменения
+        </button>
+
+        <a class="button button-light full-width cancel-button"
+           href="{{ url_for('dashboard') }}">
+            Отмена
+        </a>
+
+    </form>
+</div>
+{% endblock %}

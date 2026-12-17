@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Ticklytics — планируй разумно{% endblock %}
+
+{% block content %}
+<section class="welcome">
+    <p class="eyebrow">Планируй с умом</p>
+    <h1>Твоё время.<br>Твой ритм.</h1>
+    <p class="welcome-text">
+        Ticklytics помогает планировать дела, следить за загруженностью
+        и находить время для отдыха.
+    </p>
+
+    <div class="welcome-buttons">
+        <a class="button" href="{{ url_for('register') }}">Начать</a>
+        <a class="button button-light" href="{{ url_for('login') }}">У меня уже есть аккаунт</a>
+    </div>
+</section>
+{% endblock %}

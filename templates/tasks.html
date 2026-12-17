@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+
+    <div class="page-heading">
+        <h1>Задачи и статистика</h1>
+        <p>Управляй своими делами и следи за результатами.</p>
+    </div>
+
+    <!-- СТАТИСТИКА -->
+    <div class="task-statistics">
+
+        <div class="stat-card stat-total">
+            <span class="stat-label">Всего задач</span>
+            <strong>{{ total_tasks }}</strong>
+        </div>
+
+        <div class="stat-card stat-completed">
+            <span class="stat-label">Выполнено</span>
+            <strong>{{ completed_tasks }}</strong>
+        </div>
+
+        <div class="stat-card stat-pending">
+            <span class="stat-label">Осталось</span>
+            <strong>{{ pending_tasks }}</strong>
+        </div>
+
+        <div class="stat-card stat-overdue">
+            <span class="stat-label">Просрочено</span>
+            <strong>{{ overdue_tasks }}</strong>
+        </div>
+
+    </div>
+
+    <!-- ПРОГРЕСС -->
+    <div class="card completion-card">
+
+        <div class="completion-header">
+            <div>
+                <h2>Выполнение задач</h2>
+                <p>Процент выполненных задач за выбранный период</p>
+            </div>
+
+            <strong class="completion-percent">
+                {{ completion_percent }}%
+            </strong>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-fill"
+                 style="width: {{ completion_percent }}%;">
+            </div>
+        </div>
+
+        <div class="progress-legend">
+            <span>
+                <span class="legend-dot completed-dot"></span>
+                Выполнено: {{ completed_tasks }}
+            </span>
+
+            <span>
+                <span class="legend-dot pending-dot"></span>
+                Осталось: {{ pending_tasks }}
+            </span>
+        </div>
+
+    </div>
+
+    <!-- ФИЛЬТРЫ -->
+    <div class="card">
+
+        <h2>Мои задачи</h2>
+
+        <form method="GET" action="{{ url_for('all_tasks') }}">
+            <select name="period">
+                <option value="all" {% if period==
+                'all' %}selected{% endif %}>
+                Все задачи
+                </option>
+
+                <option value="day" {% if period==
+                'day' %}selected{% endif %}>
+                Сегодня
+                </option>
+
+                <option value="week" {% if period==
+                'week' %}selected{% endif %}>
+                Эта неделя
+                </option>
+
+                <option value="month" {% if period==
+                'month' %}selected{% endif %}>
+                Этот месяц
+                </option>
+            </select>
+
+            <button type="submit">Применить</button>
+        </form>
+
+        {% if tasks %}
+
+        {% for task in tasks %}
+
+        <div class="task-card">
+
+            <div class="task-card-header">
+                <div>
+                    <h3>{{ task.title }}</h3>
+
+                    <span class="task-date">
+                            {{ task.due_date.strftime('%d.%m.%Y') }}
+                        </span>
+                </div>
+
+                <span class="task-status
+                        {% if task.status == 'Выполнена' %}
+                            completed
+                        {% else %}
+                            pending
+                        {% endif %}">
+                        {{ task.status }}
+                    </span>
+            </div>
+
+            <div class="task-card-info">
+
+                {% if task.start_time and task.end_time %}
+                <p>
+                    <strong>Время:</strong>
+                    {{ task.start_time.strftime('%H:%M') }} –
+                    {{ task.end_time.strftime('%H:%M') }}
+                </p>
+                {% endif %}
+
+                {% if task.priority %}
+                <p>
+                    <strong>Приоритет:</strong>
+                    {{ task.priority }}
+                </p>
+                {% endif %}
+
+                {% if task.notes %}
+                <p>
+                    <strong>Заметка:</strong>
+                    {{ task.notes }}
+                </p>
+                {% endif %}
+
+                {% if task.due_date < today and task.status != 'Выполнена' %}
+                <p class="overdue-label">Просрочена</p>
+                {% endif %}
+
+            </div>
+
+            <div class="task-card-actions">
+
+                <a class="edit-button"
+                   href="{{ url_for('edit_record',
+                       record_type='task',
+                       record_id=task.id) }}">
+                    Редактировать
+                </a>
+
+                <form method="POST"
+                      action="{{ url_for('toggle_task', task_id=task.id) }}">
+
+                    <button class="status-button" type="submit">
+                        {% if task.status == 'Выполнена' %}
+                        Вернуть в работу
+                        {% else %}
+                        Выполнена
+                        {% endif %}
+                    </button>
+
+                </form>
+
+                <form method="POST"
+                      action="{{ url_for('delete_record',
+                          record_type='task',
+                          record_id=task.id) }}"
+                      onsubmit="return confirm('Удалить задачу?');">
+
+                    <button class="delete-button" type="submit">
+                        Удалить
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+        {% else %}
+        <p>Задач за выбранный период пока нет.</p>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

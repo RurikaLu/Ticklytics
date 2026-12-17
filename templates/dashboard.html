@@ -1,0 +1,612 @@
+{% extends "base.html" %}
+
+{% block title %}Главная — Ticklytics{% endblock %}
+
+{% block content %}
+
+<div class="page-container dashboard-page">
+
+
+    <!-- ПРИВЕТСТВИЕ -->
+    <section class="dashboard-heading">
+        <div>
+            <p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p>
+            <h1>Привет, {{ current_user.username }}!</h1>
+            <p class="muted">
+                Давай посмотрим, что у тебя запланировано
+            </p>
+        </div>
+    </section>
+
+
+    <!-- СЕГОДНЯ -->
+    <section class="dashboard-section">
+
+        <div class="section-title-row">
+            <div class="selected-day-heading">
+                <p class="eyebrow">ТВОЙ ПЛАН</p>
+
+                {% if selected_date == today - timedelta(days=1) %}
+                <h2>Вчера</h2>
+                {% elif selected_date == today %}
+                <h2>Сегодня</h2>
+                {% elif selected_date == today + timedelta(days=1) %}
+                <h2>Завтра</h2>
+                {% else %}
+                <h2>
+                    {{ selected_date.day }}
+                    {{ ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября',
+                    'ноября', 'декабря'][selected_date.month - 1] }}
+                </h2>
+                {% endif %}
+
+                <div class="selected-day-date">
+                    {{ selected_date.strftime('%d.%m.%Y') }}
+                    ·
+                    {{ ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота',
+                    'Воскресенье'][selected_date.weekday()] }}
+                </div>
+            </div>
+
+            <div class="day-navigation">
+                <a href="{{ url_for('dashboard', day=(selected_date - timedelta(days=1)).isoformat()) }}"
+                   class="day-nav-button"
+                   title="Предыдущий день">
+                    &#8592;
+                </a>
+
+                <a href="{{ url_for('dashboard', day=(selected_date + timedelta(days=1)).isoformat()) }}"
+                   class="day-nav-button"
+                   title="Следующий день">
+                    &#8594;
+                </a>
+
+                {% if selected_date != today %}
+                <a href="{{ url_for('dashboard') }}"
+                   class="today-return-button">
+                    Сегодня
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="today-stats">
+
+            <div class="today-stat">
+                <strong>{{ today_events|length }}</strong>
+                <span>Мероприятия</span>
+            </div>
+
+            <div class="today-stat">
+                <strong>{{ today_total_tasks }}</strong>
+                <span>Задачи</span>
+            </div>
+
+            <div class="today-stat">
+                <strong>{{ today_rest|length }}</strong>
+                <span>Периоды отдыха</span>
+            </div>
+
+            <div class="today-stat load-stat {{ today_load_level }}">
+                <strong>{{ today_load }}%</strong>
+                <span>Загруженность дня</span>
+            </div>
+
+        </div>
+
+        <div class="today-progress">
+            <div class="today-progress-heading">
+                <span>Прогресс задач</span>
+                <span>
+                    {{ today_completed_tasks }} из {{ today_total_tasks }}
+                </span>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill"
+                     style="width: {{ today_completion }}%;">
+                </div>
+            </div>
+        </div>
+
+        <div class="today-records">
+
+            <!-- МЕРОПРИЯТИЯ СЕГОДНЯ -->
+            <div class="today-record-group">
+                <h3>Мероприятия</h3>
+
+                {% for event in today_events %}
+                <article class="compact-record event-record">
+                    <div>
+                        <strong>{{ event.title }}</strong>
+
+                        <p>
+                            {{ event.start_time.strftime('%H:%M') }}
+                            –
+                            {{ event.end_time.strftime('%H:%M') }}
+                        </p>
+
+                        {% if event.location %}
+                        <div class="event-location">
+                            <strong>Место:</strong> {{ event.location }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </article>
+                {% else %}
+                <p class="muted empty-message">
+                    Мероприятий на сегодня нет.
+                </p>
+                {% endfor %}
+            </div>
+
+            <!-- ЗАДАЧИ СЕГОДНЯ -->
+            <div class="today-record-group">
+                <h3>Задачи</h3>
+
+                {% for task in today_tasks %}
+                <article class="compact-record task-record">
+                    <div>
+                        <strong>{{ task.title }}</strong>
+
+                        <p>
+                            {% if task.start_time and task.end_time %}
+                            {{ task.start_time.strftime('%H:%M') }}
+                            –
+                            {{ task.end_time.strftime('%H:%M') }}
+                            {% else %}
+                            Без назначенного времени
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <span class="mini-status
+                            {% if task.status == 'Выполнена' %}
+                                completed
+                            {% else %}
+                                pending
+                            {% endif %}">
+                            {{ task.status }}
+                        </span>
+                </article>
+                {% else %}
+                <p class="muted empty-message">
+                    Задач на сегодня нет.
+                </p>
+                {% endfor %}
+            </div>
+
+            <!-- ОТДЫХ СЕГОДНЯ -->
+            <div class="today-record-group">
+                <h3>Отдых</h3>
+
+                {% for rest in today_rest %}
+                <article class="compact-record rest-record">
+                    <div>
+                        <strong>{{ rest.title }}</strong>
+                        <p>
+                            {{ rest.start_time.strftime('%H:%M') }}
+                            –
+                            {{ rest.end_time.strftime('%H:%M') }}
+                        </p>
+                    </div>
+                </article>
+                {% else %}
+                <p class="muted empty-message">
+                    Отдых пока не запланирован.
+                </p>
+                {% endfor %}
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- БЛИЖАЙШИЕ ТРИ ДНЯ -->
+    <section class="dashboard-section">
+
+        <div class="section-title-row">
+            <div>
+                <p class="eyebrow">ЧТО ДАЛЬШЕ</p>
+                <h2>Ближайшие 3 дня</h2>
+            </div>
+        </div>
+
+        <div class="upcoming-grid">
+
+            {% for day in upcoming_days %}
+            <article class="upcoming-card">
+
+                <div class="upcoming-date">
+                    <strong>
+                        {{ day.date.strftime('%d') }}
+                    </strong>
+
+                    <div>
+                            <span>
+                                {{ ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'][day.date.weekday()] }}
+                            </span>
+                        <small>
+                            {{ day.date.strftime('%d.%m.%Y') }}
+                        </small>
+                    </div>
+                </div>
+
+                <div class="upcoming-records">
+
+                    {% for event in day.events %}
+                    <div class="upcoming-item event-item">
+                                <span>
+                                    {{ event.start_time.strftime('%H:%M') }}
+                                </span>
+                        <strong>{{ event.title }}</strong>
+                    </div>
+                    {% endfor %}
+
+                    {% for task in day.tasks %}
+                    <div class="upcoming-item task-item">
+                                <span>
+                                    {% if task.start_time %}
+                                        {{ task.start_time.strftime('%H:%M') }}
+                                    {% else %}
+                                        Задача
+                                    {% endif %}
+                                </span>
+                        <strong>{{ task.title }}</strong>
+                    </div>
+                    {% endfor %}
+
+                    {% for rest in day.rest %}
+                    <div class="upcoming-item rest-item">
+                                <span>
+                                    {{ rest.start_time.strftime('%H:%M') }}
+                                </span>
+                        <strong>{{ rest.title }}</strong>
+                    </div>
+                    {% endfor %}
+
+                    {% if not day.events and not day.tasks and not day.rest %}
+                    <p class="muted empty-message">
+                        Пока свободно
+                    </p>
+                    {% endif %}
+
+                </div>
+
+                <div class="upcoming-count">
+                    {{ day.events|length }} мероприятий ·
+                    {{ day.tasks|length }} задач ·
+                    {{ day.rest|length }} отдыха
+                </div>
+
+            </article>
+            {% endfor %}
+
+        </div>
+    </section>
+
+
+    <!-- БЫСТРОЕ ДОБАВЛЕНИЕ -->
+    <section class="dashboard-section">
+
+        <div class="section-title-row">
+            <div>
+                <p class="eyebrow">ПЛАНИРОВАНИЕ</p>
+                <h2>Добавить запись</h2>
+            </div>
+        </div>
+
+        <div class="quick-add-grid">
+
+            <!-- ДОБАВИТЬ ЗАДАЧУ -->
+            <details class="quick-add-item">
+                <summary class="quick-add-button task-add">
+                    <span>＋</span>
+                    Задачу
+                </summary>
+
+                <form action="{{ url_for('add_task') }}" method="POST"
+                      class="quick-add-form">
+
+                    <label>Название задачи</label>
+                    <input name="title" required>
+
+                    <label>Дата</label>
+                    <input type="date" name="due_date" required>
+
+                    <label>Продолжительность (минуты)</label>
+                    <input type="number" name="duration" min="1">
+
+                    <div class="form-row">
+                        <div>
+                            <label>Начало</label>
+                            <input type="time" name="start_time">
+                        </div>
+                        <div>
+                            <label>Окончание</label>
+                            <input type="time" name="end_time">
+                        </div>
+                    </div>
+
+                    <label>Приоритет</label>
+                    <select name="priority">
+                        <option value="">Не указан</option>
+                        <option value="Низкий">Низкий</option>
+                        <option value="Средний">Средний</option>
+                        <option value="Высокий">Высокий</option>
+                    </select>
+
+                    <label>Заметка</label>
+                    <textarea name="notes"></textarea>
+
+                    <button class="button full-width" type="submit">
+                        Добавить задачу
+                    </button>
+                </form>
+            </details>
+
+
+            <!-- ДОБАВИТЬ МЕРОПРИЯТИЕ -->
+            <details class="quick-add-item">
+                <summary class="quick-add-button event-add">
+                    <span>＋</span>
+                    Мероприятие
+                </summary>
+
+                <form action="{{ url_for('add_event') }}" method="POST"
+                      class="quick-add-form">
+
+                    <label>Название</label>
+                    <input name="title" required>
+
+                    <label>Дата</label>
+                    <input type="date" name="date" required>
+
+                    <div class="form-row">
+                        <div>
+                            <label>Начало</label>
+                            <input type="time" name="start_time" required>
+                        </div>
+                        <div>
+                            <label>Окончание</label>
+                            <input type="time" name="end_time" required>
+                        </div>
+                    </div>
+
+                    <label>Место</label>
+                    <input name="location">
+
+                    <label>Цвет</label>
+                    <input type="color" name="color" value="#E2E0E9">
+
+                    <label>Заметка</label>
+                    <textarea name="notes"></textarea>
+
+                    <button class="button full-width" type="submit">
+                        Добавить мероприятие
+                    </button>
+                </form>
+            </details>
+
+
+            <!-- ДОБАВИТЬ ОТДЫХ -->
+            <details class="quick-add-item">
+                <summary class="quick-add-button rest-add">
+                    <span>＋</span>
+                    Отдых
+                </summary>
+
+                <form action="{{ url_for('add_rest') }}" method="POST"
+                      class="quick-add-form">
+
+                    <label>Название</label>
+                    <input name="title" required>
+
+                    <label>Дата</label>
+                    <input type="date" name="date" required>
+
+                    <div class="form-row">
+                        <div>
+                            <label>Начало</label>
+                            <input type="time" name="start_time" required>
+                        </div>
+                        <div>
+                            <label>Окончание</label>
+                            <input type="time" name="end_time" required>
+                        </div>
+                    </div>
+
+                    <label>Заметка</label>
+                    <textarea name="notes"></textarea>
+
+                    <button class="button full-width" type="submit">
+                        Добавить отдых
+                    </button>
+                </form>
+            </details>
+
+        </div>
+    </section>
+
+
+    <!-- ВСЕ ПЛАНЫ -->
+    <section class="dashboard-section">
+
+        <div class="section-title-row">
+            <div>
+                <p class="eyebrow">ТВОИ ЗАПИСИ</p>
+                <h2>Все мои планы</h2>
+            </div>
+
+            <span class="muted">
+                {{ tasks|length + events|length + rest_periods|length }} записей
+            </span>
+        </div>
+
+
+        <!-- ВСЕ ЗАДАЧИ -->
+        <details class="all-plans-group" open>
+            <summary>
+                <span>Задачи</span>
+                <span class="group-count">{{ tasks|length }}</span>
+            </summary>
+
+            <div class="all-plans-list">
+
+                {% for task in tasks %}
+                <article class="plan-row">
+
+                    <div class="plan-main">
+                        <strong>{{ task.title }}</strong>
+                        <span>
+                                {{ task.due_date.strftime('%d.%m.%Y') }}
+
+                                {% if task.start_time and task.end_time %}
+                                    · {{ task.start_time.strftime('%H:%M') }}
+                                    – {{ task.end_time.strftime('%H:%M') }}
+                                {% endif %}
+                            </span>
+                    </div>
+
+                    <span class="mini-status
+                            {% if task.status == 'Выполнена' %}
+                                completed
+                            {% else %}
+                                pending
+                            {% endif %}">
+                            {{ task.status }}
+                        </span>
+
+                    <div class="plan-actions">
+                        <a class="edit-button"
+                           href="{{ url_for('edit_record', record_type='task', record_id=task.id) }}">
+                            Изменить
+                        </a>
+
+                        <form method="POST"
+                              action="{{ url_for('toggle_task', task_id=task.id) }}">
+                            <button class="status-button" type="submit">
+                                {% if task.status == 'Выполнена' %}
+                                Вернуть
+                                {% else %}
+                                Выполнена
+                                {% endif %}
+                            </button>
+                        </form>
+
+                        <form method="POST"
+                              action="{{ url_for('delete_record', record_type='task', record_id=task.id) }}"
+                              onsubmit="return confirm('Удалить задачу?')">
+                            <button class="delete-button" type="submit">
+                                Удалить
+                            </button>
+                        </form>
+                    </div>
+
+                </article>
+                {% else %}
+                <p class="muted">Пока нет задач.</p>
+                {% endfor %}
+
+            </div>
+        </details>
+
+
+        <!-- ВСЕ МЕРОПРИЯТИЯ -->
+        <details class="all-plans-group">
+            <summary>
+                <span>Мероприятия</span>
+                <span class="group-count">{{ events|length }}</span>
+            </summary>
+
+            <div class="all-plans-list">
+
+                {% for event in events %}
+                <article class="plan-row">
+
+                    <div class="plan-main">
+                        <strong>{{ event.title }}</strong>
+                        <span>
+                                {{ event.date.strftime('%d.%m.%Y') }}
+                                · {{ event.start_time.strftime('%H:%M') }}
+                                – {{ event.end_time.strftime('%H:%M') }}
+                            </span>
+
+                        {% if event.location %}
+                        <small>{{ event.location }}</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="plan-actions">
+                        <a class="edit-button"
+                           href="{{ url_for('edit_record', record_type='event', record_id=event.id) }}">
+                            Изменить
+                        </a>
+
+                        <form method="POST"
+                              action="{{ url_for('delete_record', record_type='event', record_id=event.id) }}"
+                              onsubmit="return confirm('Удалить мероприятие?')">
+                            <button class="delete-button" type="submit">
+                                Удалить
+                            </button>
+                        </form>
+                    </div>
+
+                </article>
+                {% else %}
+                <p class="muted">Пока нет мероприятий.</p>
+                {% endfor %}
+
+            </div>
+        </details>
+
+
+        <!-- ВЕСЬ ОТДЫХ -->
+        <details class="all-plans-group">
+            <summary>
+                <span>Отдых</span>
+                <span class="group-count">{{ rest_periods|length }}</span>
+            </summary>
+
+            <div class="all-plans-list">
+
+                {% for rest in rest_periods %}
+                <article class="plan-row">
+
+                    <div class="plan-main">
+                        <strong>{{ rest.title }}</strong>
+                        <span>
+                                {{ rest.date.strftime('%d.%m.%Y') }}
+                                · {{ rest.start_time.strftime('%H:%M') }}
+                                – {{ rest.end_time.strftime('%H:%M') }}
+                            </span>
+                    </div>
+
+                    <div class="plan-actions">
+                        <a class="edit-button"
+                           href="{{ url_for('edit_record', record_type='rest', record_id=rest.id) }}">
+                            Изменить
+                        </a>
+
+                        <form method="POST"
+                              action="{{ url_for('delete_record', record_type='rest', record_id=rest.id) }}"
+                              onsubmit="return confirm('Удалить период отдыха?')">
+                            <button class="delete-button" type="submit">
+                                Удалить
+                            </button>
+                        </form>
+                    </div>
+
+                </article>
+                {% else %}
+                <p class="muted">Отдых пока не запланирован.</p>
+                {% endfor %}
+
+            </div>
+        </details>
+
+    </section>
+
+</div>
+
+{% endblock %}

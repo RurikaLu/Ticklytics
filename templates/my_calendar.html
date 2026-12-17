@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Календарь — Ticklytics{% endblock %}
+
+{% block content %}
+
+<div class="calendar-page">
+
+    <div class="calendar-heading">
+        <div>
+            <h1>Календарь</h1>
+            <p>Планируй время и следи за своей загруженностью.</p>
+        </div>
+    </div>
+
+    <div class="calendar-layout">
+
+        <section class="calendar-main">
+
+            <div class="calendar-month-header">
+                <a href="{{ url_for('calendar_page',
+                    year=previous_month.year,
+                    month=previous_month.month) }}">
+                    ←
+                </a>
+
+                <h2>{{ month_name }} {{ year }}</h2>
+
+                <a href="{{ url_for('calendar_page',
+                    year=next_month.year,
+                    month=next_month.month) }}">
+                    →
+                </a>
+            </div>
+
+            <div class="calendar-weekdays">
+                <div>Пн</div>
+                <div>Вт</div>
+                <div>Ср</div>
+                <div>Чт</div>
+                <div>Пт</div>
+                <div>Сб</div>
+                <div>Вс</div>
+            </div>
+
+            <div class="calendar-grid">
+
+                {% for week in weeks %}
+                {% for day in week %}
+
+                {% set day_info = days[day] %}
+
+                <a class="calendar-day
+                            {{ day_info.load_level }}
+                            {% if not day_info.is_current_month %}other-month{% endif %}
+                            {% if day_info.is_today %}today{% endif %}
+                            {% if day == selected_date %}selected-day{% endif %}"
+                   href="{{ url_for('calendar_page',
+                               year=year,
+                               month=month,
+                               selected=day.isoformat()) }}">
+
+                    <div class="calendar-day-header">
+                                <span class="calendar-day-number">
+                                    {{ day.day }}
+                                </span>
+
+                        <span class="load-indicator">
+                                    {{ day_info.busy_percent }}%
+                                </span>
+                    </div>
+
+                    <div class="calendar-day-records">
+
+                        {% for record in day_info.records[:2] %}
+                        <div class="calendar-record {{ record.type }}"
+                             {% if record.type==
+                        "event" and record.color %}
+                        style="border-left-color: {{ record.color }};"
+                        {% endif %}>
+                        {{ record.title }}
+                    </div>
+                    {% endfor %}
+
+                    {% if day_info.records|length > 2 %}
+                    <div class="more-records">
+                        +{{ day_info.records|length - 2 }} ещё
+                    </div>
+                    {% endif %}
+
+            </div>
+            </a>
+
+            {% endfor %}
+            {% endfor %}
+
+    </div>
+
+    <div class="calendar-legend">
+        <span><i class="legend-color low"></i> Низкая</span>
+        <span><i class="legend-color medium"></i> Средняя</span>
+        <span><i class="legend-color high"></i> Высокая</span>
+        <span><i class="legend-color very-high"></i> Очень высокая</span>
+    </div>
+
+    </section>
+
+
+    <aside class="calendar-sidebar">
+
+        <h2>{{ selected_date.strftime('%d.%m.%Y') }}</h2>
+
+        <p class="sidebar-subtitle">
+            План на выбранный день
+        </p>
+
+        <!-- ГОСУДАРСТВЕННЫЕ ПРАЗДНИКИ -->
+        {% if selected_holidays %}
+        <div class="holiday-card">
+            <div class="holiday-card-heading">
+                <strong>Праздник</strong>
+            </div>
+
+            {% for holiday in selected_holidays %}
+            <div class="holiday-name">
+                {{ holiday.name }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- РАСПИСАНИЕ -->
+
+        <div class="sidebar-section">
+            <h3>Расписание</h3>
+
+            {% set schedule_records = selected_records
+            | selectattr("type", "equalto", "event")
+            | list %}
+
+            {% set timed_tasks = selected_records
+            | selectattr("type", "equalto", "task")
+            | selectattr("start")
+            | list %}
+
+            {% set rest_records = selected_records
+            | selectattr("type", "equalto", "rest")
+            | list %}
+
+            {% if schedule_records or timed_tasks or rest_records %}
+
+            {% for record in selected_records %}
+
+            {% if record.type == "event" or record.type == "rest" %}
+
+            <div class="sidebar-record {{ record.type }}"
+                 {% if record.type==
+            "event" and record.color %}
+            style="border-left-color: {{ record.color }};"
+            {% endif %}>
+
+            <div class="sidebar-record-title">
+                {{ record.title }}
+            </div>
+
+            <div class="sidebar-record-time">
+                {{ record.start }} – {{ record.end }}
+            </div>
+
+            {% if record.location %}
+            <p class="sidebar-record-detail">
+                <strong>Место:</strong>
+                {{ record.location }}
+            </p>
+            {% endif %}
+
+            {% if record.notes %}
+            <p class="sidebar-record-note">
+                {{ record.notes }}
+            </p>
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+        {% endfor %}
+
+        {% else %}
+        <p class="empty-calendar">
+            В расписании пока ничего нет.
+        </p>
+        {% endif %}
+</div>
+
+<!-- СПИСОК ДЕЛ -->
+
+<div class="sidebar-section">
+    <h3>Список дел</h3>
+
+    {% set task_records = selected_records
+    | selectattr("type", "equalto", "task")
+    | list %}
+
+    {% if task_records %}
+
+    {% for record in task_records %}
+
+    <div class="sidebar-task
+                    {% if record.status == 'Выполнена' %}
+                        completed-task
+                    {% endif %}">
+
+        <div class="sidebar-task-header">
+            <strong>{{ record.title }}</strong>
+
+            {% if record.status == "Выполнена" %}
+            <span class="task-status completed">
+                                Выполнена
+                            </span>
+            {% else %}
+            <span class="task-status pending">
+                                Не выполнена
+                            </span>
+            {% endif %}
+        </div>
+
+        {% if record.start and record.end %}
+        <p class="sidebar-record-detail">
+            {{ record.start }} – {{ record.end }}
+        </p>
+        {% else %}
+        <p class="sidebar-record-detail">
+            Без назначенного времени
+        </p>
+        {% endif %}
+
+        {% if record.notes %}
+        <p class="sidebar-record-note">
+            {{ record.notes }}
+        </p>
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+    {% else %}
+    <p class="empty-calendar">
+        На этот день задач нет.
+    </p>
+    {% endif %}
+</div>
+
+<!-- ЗАГРУЖЕННОСТЬ -->
+
+<div class="sidebar-load">
+    <p>Загруженность дня</p>
+    <strong>{{ days[selected_date].busy_percent }}%</strong>
+</div>
+
+</aside>
+
+
+</div>
+
+</div>
+
+{% endblock %}
