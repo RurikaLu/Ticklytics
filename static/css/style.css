@@ -828,10 +828,10 @@ textarea {
 }
 
 .sidebar-task {
-    background: #F0EFE9;
-    border-radius: 10px;
     padding: 12px;
-    margin-bottom: 9px;
+    border-radius: 10px;
+    background: #F0EFE9;
+    margin-bottom: 10px;
     border-left: 4px solid #8AA17E;
 }
 
@@ -1555,3 +1555,169 @@ textarea {
     font-size: 13px;
     line-height: 1.5;
 }
+
+.calendar-add-section {
+    width: 100%;
+    margin-top: 20px;
+    box-sizing: border-box;
+}
+
+.calendar-add-item {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.calendar-add-item > button {
+    width: 100%;
+    padding: 13px 15px;
+    border: none;
+    border-radius: 12px;
+    background: #E2E0E9;
+    color: #555263;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.calendar-add-item > button:hover {
+    background: #d5d2e0;
+}
+
+.calendar-add-form {
+    display: none;
+    width: 100%;
+    margin-top: 8px;
+    box-sizing: border-box;
+}
+
+.calendar-add-form form {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    background: #FAF9F5;
+    border: 1px solid #e5e2dc;
+    border-radius: 14px;
+}
+
+.calendar-add-form label {
+    display: block;
+    margin: 10px 0 5px;
+    font-size: 13px;
+}
+
+.calendar-add-form input,
+.calendar-add-form select,
+.calendar-add-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.calendar-add-form form button {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.record-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(40, 40, 40, 0.35);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.record-modal-content {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    padding: 25px;
+    background: #FAF9F5;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
+}
+
+.record-modal-content h3 {
+    margin: 0 25px 22px 0;
+    color: #45434b;
+    font-size: 19px;
+}
+
+.record-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    border: none;
+    background: none;
+    font-size: 25px;
+    color: #777;
+    cursor: pointer;
+}
+
+.record-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modal-action {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modal-action.edit {
+    background: #E2E0E9;
+    color: #555263;
+}
+
+.modal-action.toggle {
+    background: #DDE9DC;
+    color: #526451;
+}
+
+.modal-action.delete {
+    background: #E8D1CE;
+    color: #815b57;
+}
+
+/* Окно редактирования поверх календаря */
+.edit-modal-content {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    background: #FAF9F5;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
+}
+
+.edit-modal-content .edit-card {
+    max-width: 100%;
+    margin: 0;
+    padding: 10px 0 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+.edit-modal-content .edit-card h1 {
+    font-size: 24px;
+}
+
+.edit-modal-content .record-modal-close {
+    z-index: 2;
+}
+

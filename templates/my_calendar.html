@@ -74,195 +74,370 @@
 
                         {% for record in day_info.records[:2] %}
                         <div class="calendar-record {{ record.type }}"
-                             {% if record.type==
-                        "event" and record.color %}
-                        style="border-left-color: {{ record.color }};"
-                        {% endif %}>
+                             onclick="event.preventDefault(); event.stopPropagation(); openRecordModal({{ record|tojson }})"
+                             style="cursor: pointer; {% if record.type == 'event' and record.color %}border-left-color: {{ record.color }};{% endif %}">
+                            {{ record.title }}
+                        </div>
+                        {% endfor %}
+
+                        {% if day_info.records|length > 2 %}
+                        <div class="more-records">
+                            +{{ day_info.records|length - 2 }} ещё
+                        </div>
+                        {% endif %}
+
+                    </div>
+                </a>
+
+                {% endfor %}
+                {% endfor %}
+
+            </div>
+
+            <div class="calendar-legend">
+                <span><i class="legend-color low"></i> Низкая</span>
+                <span><i class="legend-color medium"></i> Средняя</span>
+                <span><i class="legend-color high"></i> Высокая</span>
+                <span><i class="legend-color very-high"></i> Очень высокая</span>
+            </div>
+
+        </section>
+
+
+        <aside class="calendar-sidebar">
+
+            <h2>{{ selected_date.strftime('%d.%m.%Y') }}</h2>
+
+            <p class="sidebar-subtitle">
+                План на выбранный день
+            </p>
+
+            <!-- ГОСУДАРСТВЕННЫЕ ПРАЗДНИКИ -->
+            {% if selected_holidays %}
+            <div class="holiday-card">
+                <div class="holiday-card-heading">
+                    <strong>Праздник</strong>
+                </div>
+
+                {% for holiday in selected_holidays %}
+                <div class="holiday-name">
+                    {{ holiday.name }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- РАСПИСАНИЕ -->
+
+            <div class="sidebar-section">
+                <h3>Расписание</h3>
+
+                {% set schedule_records = selected_records
+                | selectattr("type", "equalto", "event")
+                | list %}
+
+                {% set timed_tasks = selected_records
+                | selectattr("type", "equalto", "task")
+                | selectattr("start")
+                | list %}
+
+                {% set rest_records = selected_records
+                | selectattr("type", "equalto", "rest")
+                | list %}
+
+                {% if schedule_records or timed_tasks or rest_records %}
+
+                {% for record in selected_records %}
+
+                {% if record.type == "event" or record.type == "rest" %}
+
+                <div class="sidebar-record {{ record.type }}"
+                     onclick='openRecordModal({{ record|tojson }})'
+                     style="cursor: pointer; {% if record.type == 'event' and record.color %}border-left-color: {{ record.color }};{% endif %}">
+
+                    <div class="sidebar-record-title">
                         {{ record.title }}
                     </div>
-                    {% endfor %}
 
-                    {% if day_info.records|length > 2 %}
-                    <div class="more-records">
-                        +{{ day_info.records|length - 2 }} ещё
+                    <div class="sidebar-record-time">
+                        {{ record.start }} – {{ record.end }}
                     </div>
+
+                    {% if record.location %}
+                    <p class="sidebar-record-detail">
+                        <strong>Место:</strong>
+                        {{ record.location }}
+                    </p>
                     {% endif %}
 
-            </div>
-            </a>
+                    {% if record.notes %}
+                    <p class="sidebar-record-note">
+                        {{ record.notes }}
+                    </p>
+                    {% endif %}
 
-            {% endfor %}
-            {% endfor %}
+                </div>
+
+                {% endif %}
+
+                {% endfor %}
+
+                {% else %}
+                <p class="empty-calendar">
+                    В расписании пока ничего нет.
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- СПИСОК ДЕЛ -->
+
+            <div class="sidebar-section">
+                <h3>Список дел</h3>
+
+                {% set task_records = selected_records
+                | selectattr("type", "equalto", "task")
+                | list %}
+
+                {% if task_records %}
+
+                {% for record in task_records %}
+
+                <div class="sidebar-task
+    {% if record.status == 'Выполнена' %}
+        completed-task
+    {% endif %}"
+                     onclick='openRecordModal({{ record|tojson }})'
+                     style="cursor: pointer;">
+
+                    <div class="sidebar-task-header">
+                        <strong>{{ record.title }}</strong>
+
+                        {% if record.status == "Выполнена" %}
+                        <span class="task-status completed">
+            Выполнена
+        </span>
+                        {% else %}
+                        <span class="task-status pending">
+            Не выполнена
+        </span>
+                        {% endif %}
+                    </div>
+
+                    {% if record.start and record.end %}
+                    <p class="sidebar-record-detail">
+                        {{ record.start }} – {{ record.end }}
+                    </p>
+                    {% else %}
+                    <p class="sidebar-record-detail">
+                        Без назначенного времени
+                    </p>
+                    {% endif %}
+
+                    {% if record.notes %}
+                    <p class="sidebar-record-note">
+                        {{ record.notes }}
+                    </p>
+                    {% endif %}
+
+                </div>
+
+                {% endfor %}
+
+                {% else %}
+                <p class="empty-calendar">
+                    На этот день задач нет.
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- ЗАГРУЖЕННОСТЬ -->
+
+            <div class="sidebar-load">
+                <p>Загруженность дня</p>
+                <strong>{{ days[selected_date].busy_percent }}%</strong>
+            </div>
+
+
+            <!-- ДОБАВЛЕНИЕ ЗАПИСЕЙ -->
+
+            <div class="calendar-add-section">
+
+                <!-- МЕРОПРИЯТИЕ -->
+                <div class="calendar-add-item">
+                    <button type="button" onclick="toggleCalendarForm('event-form')">
+                        + Мероприятие
+                    </button>
+
+                    <!-- ФОРМА МЕРОПРИЯТИЯ -->
+                    <div id="event-form" class="calendar-add-form">
+                        <form action="{{ url_for('add_event') }}" method="POST">
+                            <input type="hidden" name="return_to" value="calendar">
+                            <input type="hidden" name="return_date" value="{{ selected_date.isoformat() }}">
+
+                            <label>Название</label>
+                            <input type="text" name="title" required>
+
+                            <label>Дата</label>
+                            <input type="date" name="date"
+                                   value="{{ selected_date.isoformat() }}" required>
+
+                            <label>Начало</label>
+                            <input type="time" name="start_time" required>
+
+                            <label>Окончание</label>
+                            <input type="time" name="end_time" required>
+
+                            <label>Место</label>
+                            <input type="text" name="location">
+
+                            <label>Цвет</label>
+                            <input type="color" name="color" value="#E2E0E9">
+
+                            <label>Заметки</label>
+                            <textarea name="notes"></textarea>
+
+                            <button type="submit">Сохранить мероприятие</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ЗАДАЧА -->
+                <div class="calendar-add-item">
+                    <button type="button" onclick="toggleCalendarForm('task-form')">
+                        + Задача
+                    </button>
+
+                    <!-- ФОРМА ЗАДАЧИ -->
+                    <div id="task-form" class="calendar-add-form">
+                        <form action="{{ url_for('add_task') }}" method="POST">
+                            <input type="hidden" name="return_to" value="calendar">
+                            <input type="hidden" name="return_date" value="{{ selected_date.isoformat() }}">
+
+                            <label>Название задачи</label>
+                            <input type="text" name="title" required>
+
+                            <label>Дата</label>
+                            <input type="date" name="due_date"
+                                   value="{{ selected_date.isoformat() }}" required>
+
+                            <label>Начало</label>
+                            <input type="time" name="start_time">
+
+                            <label>Окончание</label>
+                            <input type="time" name="end_time">
+
+                            <label>Продолжительность (минуты)</label>
+                            <input type="number" name="duration" min="1">
+
+                            <label>Приоритет</label>
+                            <select name="priority">
+                                <option value="">Не указан</option>
+                                <option value="Низкий">Низкий</option>
+                                <option value="Средний">Средний</option>
+                                <option value="Высокий">Высокий</option>
+                            </select>
+
+                            <label>Заметки</label>
+                            <textarea name="notes"></textarea>
+
+                            <button type="submit">Сохранить задачу</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ОТДЫХ -->
+                <div class="calendar-add-item">
+                    <button type="button" onclick="toggleCalendarForm('rest-form')">
+                        + Отдых
+                    </button>
+
+                    <!-- ФОРМА ОТДЫХА -->
+                    <div id="rest-form" class="calendar-add-form">
+                        <form action="{{ url_for('add_rest') }}" method="POST">
+                            <input type="hidden" name="return_to" value="calendar">
+                            <input type="hidden" name="return_date" value="{{ selected_date.isoformat() }}">
+
+                            <label>Название</label>
+                            <input type="text" name="title" required>
+
+                            <label>Дата</label>
+                            <input type="date" name="date"
+                                   value="{{ selected_date.isoformat() }}" required>
+
+                            <label>Начало</label>
+                            <input type="time" name="start_time" required>
+
+                            <label>Окончание</label>
+                            <input type="time" name="end_time" required>
+
+                            <label>Заметки</label>
+                            <textarea name="notes"></textarea>
+
+                            <button type="submit">Сохранить отдых</button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+
+        </aside>
+
 
     </div>
 
-    <div class="calendar-legend">
-        <span><i class="legend-color low"></i> Низкая</span>
-        <span><i class="legend-color medium"></i> Средняя</span>
-        <span><i class="legend-color high"></i> Высокая</span>
-        <span><i class="legend-color very-high"></i> Очень высокая</span>
+    <!-- Окно действий с записью -->
+    <div id="record-modal" class="record-modal">
+        <div class="record-modal-content">
+
+            <button type="button"
+                    class="record-modal-close"
+                    onclick="closeRecordModal()">
+                ×
+            </button>
+
+            <h3 id="modal-record-title"></h3>
+
+            <div class="record-modal-actions">
+
+                <a id="modal-edit-button" href="" class="modal-action edit">
+                    Редактировать
+                </a>
+
+                <form id="modal-toggle-form"
+                      method="POST"
+                      style="display: none;">
+                    <button type="submit" class="modal-action toggle">
+                        Изменить статус
+                    </button>
+                </form>
+
+                <form id="modal-delete-form"
+                      method="POST"
+                      onsubmit="return confirm('Удалить эту запись?');">
+                    <button type="submit" class="modal-action delete">
+                        Удалить
+                    </button>
+                </form>
+
+            </div>
+        </div>
     </div>
 
-    </section>
+    <!-- Окно редактирования -->
+    <div id="edit-modal" class="record-modal">
+        <div class="edit-modal-content">
+            <button type="button"
+                    class="record-modal-close"
+                    onclick="closeEditModal()">
+                ×
+            </button>
 
-
-    <aside class="calendar-sidebar">
-
-        <h2>{{ selected_date.strftime('%d.%m.%Y') }}</h2>
-
-        <p class="sidebar-subtitle">
-            План на выбранный день
-        </p>
-
-        <!-- ГОСУДАРСТВЕННЫЕ ПРАЗДНИКИ -->
-        {% if selected_holidays %}
-        <div class="holiday-card">
-            <div class="holiday-card-heading">
-                <strong>Праздник</strong>
+            <div id="edit-modal-body">
+                Загрузка формы...
             </div>
-
-            {% for holiday in selected_holidays %}
-            <div class="holiday-name">
-                {{ holiday.name }}
-            </div>
-            {% endfor %}
         </div>
-        {% endif %}
-
-        <!-- РАСПИСАНИЕ -->
-
-        <div class="sidebar-section">
-            <h3>Расписание</h3>
-
-            {% set schedule_records = selected_records
-            | selectattr("type", "equalto", "event")
-            | list %}
-
-            {% set timed_tasks = selected_records
-            | selectattr("type", "equalto", "task")
-            | selectattr("start")
-            | list %}
-
-            {% set rest_records = selected_records
-            | selectattr("type", "equalto", "rest")
-            | list %}
-
-            {% if schedule_records or timed_tasks or rest_records %}
-
-            {% for record in selected_records %}
-
-            {% if record.type == "event" or record.type == "rest" %}
-
-            <div class="sidebar-record {{ record.type }}"
-                 {% if record.type==
-            "event" and record.color %}
-            style="border-left-color: {{ record.color }};"
-            {% endif %}>
-
-            <div class="sidebar-record-title">
-                {{ record.title }}
-            </div>
-
-            <div class="sidebar-record-time">
-                {{ record.start }} – {{ record.end }}
-            </div>
-
-            {% if record.location %}
-            <p class="sidebar-record-detail">
-                <strong>Место:</strong>
-                {{ record.location }}
-            </p>
-            {% endif %}
-
-            {% if record.notes %}
-            <p class="sidebar-record-note">
-                {{ record.notes }}
-            </p>
-            {% endif %}
-
-        </div>
-
-        {% endif %}
-
-        {% endfor %}
-
-        {% else %}
-        <p class="empty-calendar">
-            В расписании пока ничего нет.
-        </p>
-        {% endif %}
-</div>
-
-<!-- СПИСОК ДЕЛ -->
-
-<div class="sidebar-section">
-    <h3>Список дел</h3>
-
-    {% set task_records = selected_records
-    | selectattr("type", "equalto", "task")
-    | list %}
-
-    {% if task_records %}
-
-    {% for record in task_records %}
-
-    <div class="sidebar-task
-                    {% if record.status == 'Выполнена' %}
-                        completed-task
-                    {% endif %}">
-
-        <div class="sidebar-task-header">
-            <strong>{{ record.title }}</strong>
-
-            {% if record.status == "Выполнена" %}
-            <span class="task-status completed">
-                                Выполнена
-                            </span>
-            {% else %}
-            <span class="task-status pending">
-                                Не выполнена
-                            </span>
-            {% endif %}
-        </div>
-
-        {% if record.start and record.end %}
-        <p class="sidebar-record-detail">
-            {{ record.start }} – {{ record.end }}
-        </p>
-        {% else %}
-        <p class="sidebar-record-detail">
-            Без назначенного времени
-        </p>
-        {% endif %}
-
-        {% if record.notes %}
-        <p class="sidebar-record-note">
-            {{ record.notes }}
-        </p>
-        {% endif %}
-
     </div>
-
-    {% endfor %}
-
-    {% else %}
-    <p class="empty-calendar">
-        На этот день задач нет.
-    </p>
-    {% endif %}
-</div>
-
-<!-- ЗАГРУЖЕННОСТЬ -->
-
-<div class="sidebar-load">
-    <p>Загруженность дня</p>
-    <strong>{{ days[selected_date].busy_percent }}%</strong>
-</div>
-
-</aside>
-
-
-</div>
 
 </div>
 

@@ -4,6 +4,7 @@ import calendar as py_calendar
 import json
 from urllib.request import urlopen, Request
 from urllib.error import URLError, HTTPError
+from urllib.parse import urlparse
 
 from flask import Flask, render_template, redirect, url_for, request, flash
 from flask_login import (
@@ -312,6 +313,7 @@ def calendar_page():
 
     for event in events:
         days[event.date]["records"].append({
+            "id": event.id,
             "title": event.title,
             "type": "event",
             "start": event.start_time.strftime("%H:%M"),
@@ -323,6 +325,7 @@ def calendar_page():
 
     for task in tasks:
         record = {
+            "id": task.id,
             "title": task.title,
             "type": "task",
             "start": None,
@@ -339,6 +342,7 @@ def calendar_page():
 
     for rest in rests:
         days[rest.date]["records"].append({
+            "id": rest.id,
             "title": rest.title,
             "type": "rest",
             "start": rest.start_time.strftime("%H:%M"),
@@ -619,6 +623,23 @@ def dashboard():
     )
 
 
+def redirect_after_add():
+    if request.form.get("return_to") == "calendar":
+        try:
+            selected = parse_date(request.form.get("return_date", ""))
+        except (ValueError, TypeError):
+            selected = date.today()
+
+        return redirect(url_for(
+            "calendar_page",
+            year=selected.year,
+            month=selected.month,
+            selected=selected.isoformat()
+        ))
+
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/add_task", methods=["POST"])
 @login_required
 def add_task():
@@ -666,7 +687,7 @@ def add_task():
         db.session.rollback()
         flash("Не удалось добавить задачу. Проверьте введённые данные.")
 
-    return redirect(url_for("dashboard"))
+    return redirect_after_add()
 
 
 @app.route("/add_event", methods=["POST"])
@@ -704,7 +725,7 @@ def add_event():
         db.session.rollback()
         flash("Не удалось добавить мероприятие. Проверьте данные.")
 
-    return redirect(url_for("dashboard"))
+    return redirect_after_add()
 
 
 @app.route("/add_rest", methods=["POST"])
@@ -740,7 +761,7 @@ def add_rest():
         db.session.rollback()
         flash("Не удалось добавить отдых. Проверьте данные.")
 
-    return redirect(url_for("dashboard"))
+    return redirect_after_add()
 
 
 @app.route("/toggle_task/<int:task_id>", methods=["POST"])
@@ -760,7 +781,19 @@ def toggle_task(task_id):
     db.session.commit()
     flash("Статус задачи изменён.")
 
-    return redirect(url_for("dashboard"))
+    return redirect(get_return_url())
+
+
+def get_return_url():
+    referrer = request.referrer
+
+    if referrer:
+        parsed_url = urlparse(referrer)
+
+        if parsed_url.netloc == request.host:
+            return referrer
+
+    return url_for("dashboard")
 
 
 @app.route("/edit/<string:record_type>/<int:record_id>", methods=["GET", "POST"])
@@ -827,7 +860,7 @@ def edit_record(record_type, record_id):
 
             db.session.commit()
             flash("Изменения сохранены.")
-            return redirect(url_for("dashboard"))
+            return redirect(get_return_url())
 
         except (ValueError, TypeError):
             db.session.rollback()
@@ -853,7 +886,7 @@ def delete_record(record_type, record_id):
     db.session.commit()
 
     flash("Запись удалена.")
-    return redirect(url_for("dashboard"))
+    return redirect(get_return_url())
 
 
 if __name__ == "__main__":
